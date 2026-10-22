@@ -30,6 +30,11 @@ enum AppConfiguration {
     ///
     /// Must include scheme, e.g. `http://192.168.1.4:3001/api/`. Bare IPs in Info.plist are normalized automatically.
     static var apiBaseURL: URL {
+#if DOBBY_DEV
+        if let override = devServerOverrideURL() {
+            return override
+        }
+#endif
         let fromEnv = ProcessInfo.processInfo.environment["API_BASE_URL"]?
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let fromPlist = (Bundle.main.object(forInfoDictionaryKey: "API_BASE_URL") as? String)?
@@ -53,6 +58,40 @@ enum AppConfiguration {
         return URL(string: defaultDeviceFallbackBase)!
 #endif
     }
+
+#if DOBBY_DEV
+    private static let devServerOverrideKey = "dobby.dev.serverHost"
+
+    static var devServerOverrideRaw: String {
+        UserDefaults.standard.string(forKey: devServerOverrideKey)?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    }
+
+    static var devServerDisplayHost: String {
+        let url = apiBaseURL
+        guard let host = url.host, !host.isEmpty else { return url.absoluteString }
+        if let port = url.port { return "\(host):\(port)" }
+        return host
+    }
+
+    @discardableResult
+    static func saveDevServerOverride(_ raw: String) -> Bool {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, resolveAPIBaseURL(from: trimmed) != nil else { return false }
+        UserDefaults.standard.set(trimmed, forKey: devServerOverrideKey)
+        return true
+    }
+
+    static func clearDevServerOverride() {
+        UserDefaults.standard.removeObject(forKey: devServerOverrideKey)
+    }
+
+    private static func devServerOverrideURL() -> URL? {
+        let raw = devServerOverrideRaw
+        guard !raw.isEmpty else { return nil }
+        return resolveAPIBaseURL(from: raw)
+    }
+#endif
 
     /// Normalizes common dev mistakes (`192.168.1.4` → `http://192.168.1.4:3001/api/`).
     private static func resolveAPIBaseURL(from raw: String) -> URL? {

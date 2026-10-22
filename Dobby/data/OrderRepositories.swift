@@ -33,6 +33,7 @@ protocol OrderRepository: Sendable {
     func rateDelivery(orderId: String, stars: Int) async -> Result<Void, OrderRepositoryError>
     func rateShop(orderId: String, stars: Int) async -> Result<Void, OrderRepositoryError>
     func rateProduct(orderId: String, productId: String, stars: Int) async -> Result<Void, OrderRepositoryError>
+    func rateProducts(orderId: String, ratings: [(productId: String, stars: Int)]) async -> Result<Void, OrderRepositoryError>
 }
 
 final class OrderRepositoryImpl: OrderRepository, @unchecked Sendable {
@@ -242,7 +243,13 @@ final class OrderRepositoryImpl: OrderRepository, @unchecked Sendable {
     }
 
     func rateProduct(orderId: String, productId: String, stars: Int) async -> Result<Void, OrderRepositoryError> {
-        let body = RateProductsRequestDTO(ratings: [RateProductEntryDTO(productId: productId, stars: stars)])
+        await rateProducts(orderId: orderId, ratings: [(productId, stars)])
+    }
+
+    func rateProducts(orderId: String, ratings: [(productId: String, stars: Int)]) async -> Result<Void, OrderRepositoryError> {
+        let body = RateProductsRequestDTO(
+            ratings: ratings.map { RateProductEntryDTO(productId: $0.productId, stars: $0.stars) }
+        )
         return await postRating(path: "orders/\(orderId)/rate-products", body: body)
     }
 

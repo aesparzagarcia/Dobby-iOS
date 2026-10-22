@@ -162,6 +162,7 @@ struct HomeAddressSearchHeader: View {
     let addressLabel: String?
     let address: String?
     @Binding var searchQuery: String
+    var searchFocused: FocusState<Bool>.Binding
     let onAddressClick: () -> Void
     /// When non-nil, cart sits in the address row (not a root `ZStack` overlay that can steal taps from pushed screens).
     var cartItemCount: Int = 0
@@ -172,6 +173,7 @@ struct HomeAddressSearchHeader: View {
         addressLabel: String?,
         address: String?,
         searchQuery: Binding<String>,
+        searchFocused: FocusState<Bool>.Binding,
         onAddressClick: @escaping () -> Void,
         cartItemCount: Int = 0,
         onCartClick: (() -> Void)? = nil,
@@ -180,6 +182,7 @@ struct HomeAddressSearchHeader: View {
         self.addressLabel = addressLabel
         self.address = address
         self._searchQuery = searchQuery
+        self.searchFocused = searchFocused
         self.onAddressClick = onAddressClick
         self.cartItemCount = cartItemCount
         self.onCartClick = onCartClick
@@ -241,6 +244,15 @@ struct HomeAddressSearchHeader: View {
                 )
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+                .focused(searchFocused)
+                .submitLabel(.search)
+                .onSubmit { searchFocused.wrappedValue = false }
+                .toolbar {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("Listo") { searchFocused.wrappedValue = false }
+                    }
+                }
                 Image(systemName: "slider.horizontal.3")
                     .foregroundStyle(HomeScreenPalette.mutedText)
             }

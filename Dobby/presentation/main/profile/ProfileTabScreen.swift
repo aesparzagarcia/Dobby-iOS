@@ -48,6 +48,9 @@ private enum ProfileStackRoute: Hashable {
 private let profileSupportURL = URL(string: "https://dobby-frontend-wwru.onrender.com/soporte")!
 
 struct ProfileTabScreen: View {
+#if DOBBY_DEV
+    @State private var showServerDialog = false
+#endif
     @Bindable var viewModel: ProfileTabViewModel
     var favoritesCount: Int
     let orderRepository: OrderRepository
@@ -124,6 +127,9 @@ struct ProfileTabScreen: View {
         } message: {
             Text("¿Seguro que quieres eliminar tu cuenta de Dobbi?")
         }
+        #if DOBBY_DEV
+        .devServerConnectionAlerts(isPresented: $showServerDialog)
+        #endif
     }
 
     private var profileRoot: some View {
@@ -195,6 +201,12 @@ struct ProfileTabScreen: View {
                 .buttonStyle(.borderedProminent)
                 .tint(ProfilePalette.primary)
                 .padding(.top, 12)
+                #if DOBBY_DEV
+                Button("Configurar IP") { showServerDialog = true }
+                    .buttonStyle(.borderedProminent)
+                    .tint(ProfilePalette.primary)
+                    .padding(.top, 12)
+                #endif
             default:
                 profileBody(s)
             }

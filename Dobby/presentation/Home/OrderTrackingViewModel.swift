@@ -25,6 +25,9 @@ final class OrderTrackingViewModel {
     var errorMessage: String?
     var rateSubmitting = false
     var rateError: String?
+    var draftShopStars: Int?
+    var draftDeliveryStars: Int?
+    var draftProductStars: [String: Int] = [:]
 
     /// Driving route repartidor → delivery (Google Directions), or straight segment if API fails.
     var routePoints: [CLLocationCoordinate2D] = []
@@ -147,36 +150,104 @@ final class OrderTrackingViewModel {
         }
     }
 
-    func submitDeliveryRating(_ stars: Int) {
-        submitRating(stars: stars) { await self.orderRepository.rateDelivery(orderId: self.orderId, stars: stars) }
+    func selectDeliveryRating(_ stars: Int) {
+        guard (1 ... 5).contains(stars) else { return }
+        draftDeliveryStars = stars
+        rateError = nil
     }
 
-    func submitShopRating(_ stars: Int) {
-        submitRating(stars: stars) { await self.orderRepository.rateShop(orderId: self.orderId, stars: stars) }
+    func selectShopRating(_ stars: Int) {
+        guard (1 ... 5).contains(stars) else { return }
+        draftShopStars = stars
+        rateError = nil
     }
 
-    func submitProductRating(productId: String, stars: Int) {
-        submitRating(stars: stars) {
-            await self.orderRepository.rateProduct(orderId: self.orderId, productId: productId, stars: stars)
+    func selectProductRating(productId: String, stars: Int) {
+        guard (1 ... 5).contains(stars), !productId.isEmpty else { return }
+        draftProductStars[productId] = stars
+        rateError = nil
+    }
+
+    /// Guarda las estrellas elegidas y luego cierra el seguimiento.
+    func finish(onDone: @escaping () -> Void) {
+        guard let tracking, tracking.isDelivered, !rateSubmitting, !orderId.isEmpty else { return }
+        if !tracking.hasPendingRatings {
+            onDone()
+            return
         }
-    }
-
-    private func submitRating(stars: Int, action: @escaping () async -> Result<Void, OrderRepositoryError>) {
-        guard stars >= 1, stars <= 5, !orderId.isEmpty else { return }
+        guard draftsComplete(tracking) else { return }
         Task {
             rateSubmitting = true
             rateError = nil
-            switch await action() {
-            case .success:
-                rateSubmitting = false
-                loadTracking()
-            case .failure(let e):
-                rateSubmitting = false
-                if !e.shouldSuppressUserMessage {
-                    rateError = message(for: e)
+            if tracking.canRateShop {
+                guard let stars = draftShopStars else {
+                    failRating(nil)
+                    return
+                }
+                switch await orderRepository.rateShop(orderId: orderId, stars: stars) {
+                case .success:
+                    break
+                case .failure(let error):
+                    if !isAlreadyRated(error) {
+                        failRating(error)
+                        return
+                    }
                 }
             }
+            if tracking.canRateDelivery {
+                guard let stars = draftDeliveryStars else {
+                    failRating(nil)
+                    return
+                }
+                switch await orderRepository.rateDelivery(orderId: orderId, stars: stars) {
+                case .success:
+                    break
+                case .failure(let error):
+                    if !isAlreadyRated(error) {
+                        failRating(error)
+                        return
+                    }
+                }
+            }
+            let products: [(productId: String, stars: Int)] = tracking.items.compactMap { item in
+                guard item.canRate, let stars = draftProductStars[item.productId] else { return nil }
+                return (item.productId, stars)
+            }
+            if products.count != tracking.items.filter(\.canRate).count {
+                failRating(nil)
+                return
+            }
+            if !products.isEmpty {
+                switch await orderRepository.rateProducts(orderId: orderId, ratings: products) {
+                case .success:
+                    break
+                case .failure(let error):
+                    failRating(error)
+                    return
+                }
+            }
+            rateSubmitting = false
+            onDone()
         }
+    }
+
+    private func draftsComplete(_ tracking: OrderTrackingDetail) -> Bool {
+        if tracking.canRateShop, draftShopStars == nil { return false }
+        if tracking.canRateDelivery, draftDeliveryStars == nil { return false }
+        return !tracking.items.contains { $0.canRate && draftProductStars[$0.productId] == nil }
+    }
+
+    private func failRating(_ error: OrderRepositoryError?) {
+        rateSubmitting = false
+        if let error, !error.shouldSuppressUserMessage {
+            rateError = message(for: error)
+        } else if error == nil {
+            rateError = "No se pudo guardar la valoración"
+        }
+    }
+
+    private func isAlreadyRated(_ error: OrderRepositoryError) -> Bool {
+        message(for: error).localizedCaseInsensitiveContains("ya valoraste")
     }
 
     func clearRateError() {

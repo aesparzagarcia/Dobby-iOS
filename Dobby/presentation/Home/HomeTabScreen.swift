@@ -73,6 +73,7 @@ struct HomeTabScreen: View {
     @State private var pendingShopPlace: FeaturedPlace?
     @State private var pendingProductRoute: ProductDetailRoute?
     @State private var pendingOpenCartAfterAddress = false
+    @FocusState private var searchFocused: Bool
 
     private func openAddressForPendingCart(openCartAfter: Bool = false) {
         pendingOpenCartAfterAddress = openCartAfter
@@ -326,6 +327,9 @@ struct HomeTabScreen: View {
                 }
         }
         .onChange(of: navigationPath) { _, path in
+            if !path.isEmpty {
+                dismissHomeSearchKeyboard()
+            }
             syncMainTabBarHiddenWithNavigation()
             CrashlyticsJourney.setScreen(path.last?.crashlyticsScreen ?? "tab_home")
         }
@@ -336,6 +340,11 @@ struct HomeTabScreen: View {
 
     private func syncMainTabBarHiddenWithNavigation() {
         mainTabBarHidden = !navigationPath.isEmpty
+    }
+
+    private func dismissHomeSearchKeyboard() {
+        searchFocused = false
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
     private func popNavigation() {
@@ -654,9 +663,16 @@ struct HomeTabScreen: View {
                 addressLabel: viewModel.addressLabel,
                 address: viewModel.address,
                 searchQuery: $viewModel.searchQuery,
-                onAddressClick: { showCurrentAddress = true },
+                searchFocused: $searchFocused,
+                onAddressClick: {
+                    dismissHomeSearchKeyboard()
+                    showCurrentAddress = true
+                },
                 cartItemCount: viewModel.cartItemCount,
-                onCartClick: navigationPath.isEmpty ? { pushCartIfNeeded() } : nil
+                onCartClick: navigationPath.isEmpty ? {
+                    dismissHomeSearchKeyboard()
+                    pushCartIfNeeded()
+                } : nil
             ) {
                 if viewModel.addressFetchCompleted,
                    viewModel.needsDeliveryAddressCallout,
@@ -669,6 +685,7 @@ struct HomeTabScreen: View {
             }
 
             HomeCategoryRow(selected: quickCategory) { category in
+                dismissHomeSearchKeyboard()
                 quickCategory = category
             }
             .padding(.top, 4)
@@ -803,6 +820,10 @@ struct HomeTabScreen: View {
                 .background(DobbyPureScale.pure)
             }
             .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.immediately)
+            .simultaneousGesture(
+                TapGesture().onEnded { dismissHomeSearchKeyboard() }
+            )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(DobbyPureScale.pure)
             .refreshable {

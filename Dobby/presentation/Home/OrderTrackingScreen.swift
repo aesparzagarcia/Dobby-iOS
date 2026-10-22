@@ -916,7 +916,8 @@ struct OrderTrackingScreen: View {
                 subtitle: tracking.shopName ?? (tracking.isCarWash ? "Lavado" : "Tienda"),
                 existingRating: tracking.shopRating,
                 canRate: tracking.canRateShop,
-                onSelect: { viewModel.submitShopRating($0) }
+                selectedStars: viewModel.draftShopStars,
+                onSelect: { viewModel.selectShopRating($0) }
             )
         }
 
@@ -926,7 +927,8 @@ struct OrderTrackingScreen: View {
                 subtitle: tracking.deliveryMan?.name ?? "Repartidor",
                 existingRating: tracking.deliveryRating,
                 canRate: tracking.canRateDelivery,
-                onSelect: { viewModel.submitDeliveryRating($0) }
+                selectedStars: viewModel.draftDeliveryStars,
+                onSelect: { viewModel.selectDeliveryRating($0) }
             )
         }
 
@@ -936,7 +938,8 @@ struct OrderTrackingScreen: View {
                 subtitle: "\(item.productName) ×\(item.quantity)",
                 existingRating: item.rating,
                 canRate: item.canRate,
-                onSelect: { viewModel.submitProductRating(productId: item.productId, stars: $0) }
+                selectedStars: viewModel.draftProductStars[item.productId],
+                onSelect: { viewModel.selectProductRating(productId: item.productId, stars: $0) }
             )
         }
 
@@ -958,6 +961,7 @@ struct OrderTrackingScreen: View {
         subtitle: String,
         existingRating: Int?,
         canRate: Bool,
+        selectedStars: Int?,
         onSelect: @escaping (Int) -> Void
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -981,7 +985,8 @@ struct OrderTrackingScreen: View {
                             .font(.caption.weight(.semibold))
                             .padding(.horizontal, 10)
                             .padding(.vertical, 8)
-                            .background(Color(.secondarySystemGroupedBackground))
+                            .foregroundStyle(selectedStars == s ? Color.white : Color.primary)
+                            .background(selectedStars == s ? OrderTrackingPalette.primary : Color(.secondarySystemGroupedBackground))
                             .clipShape(Capsule())
                         }
                         .disabled(viewModel.rateSubmitting)
@@ -1008,7 +1013,7 @@ struct OrderTrackingScreen: View {
             HStack(spacing: 8) {
                 ForEach(1 ... 5, id: \.self) { s in
                     Button {
-                        if !viewModel.rateSubmitting { viewModel.submitDeliveryRating(s) }
+                        if !viewModel.rateSubmitting { viewModel.selectDeliveryRating(s) }
                     } label: {
                         HStack(spacing: 4) {
                             Text("\(s)")
@@ -1043,23 +1048,27 @@ struct OrderTrackingScreen: View {
 
     @ViewBuilder
     private func finishSection(tracking: OrderTrackingDetail) -> some View {
-        if shouldShowFinishButton(tracking: tracking) {
+        if tracking.isDelivered {
+            let ready = !tracking.hasPendingRatings || draftsComplete(tracking)
             Button {
-                onFinish()
+                viewModel.finish(onDone: onFinish)
             } label: {
-                Text("Finalizar")
+                Text(viewModel.rateSubmitting ? "Enviando…" : "Finalizar")
                     .font(.body.weight(.semibold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
             }
             .buttonStyle(.borderedProminent)
             .tint(OrderTrackingPalette.primary)
+            .disabled(!ready || viewModel.rateSubmitting)
             .padding(.top, 8)
         }
     }
 
-    private func shouldShowFinishButton(tracking: OrderTrackingDetail) -> Bool {
-        tracking.isDelivered && !tracking.hasPendingRatings
+    private func draftsComplete(_ tracking: OrderTrackingDetail) -> Bool {
+        if tracking.canRateShop, viewModel.draftShopStars == nil { return false }
+        if tracking.canRateDelivery, viewModel.draftDeliveryStars == nil { return false }
+        return !tracking.items.contains { $0.canRate && viewModel.draftProductStars[$0.productId] == nil }
     }
 
     private func orderTrackingBottomSafeInset() -> CGFloat {

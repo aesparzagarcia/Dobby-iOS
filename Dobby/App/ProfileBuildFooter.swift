@@ -5,7 +5,69 @@
 
 import SwiftUI
 
+#if DOBBY_DEV
+struct DevServerConnectionAlerts: ViewModifier {
+    @Binding var isPresented: Bool
+    @State private var draft = ""
+    @State private var showInvalidServer = false
+    @State private var showRestartHint = false
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: isPresented) { _, presented in
+                guard presented else { return }
+                let saved = AppConfiguration.devServerOverrideRaw
+                draft = saved.isEmpty ? AppConfiguration.devServerDisplayHost : saved
+            }
+            .alert("Server connection", isPresented: $isPresented) {
+                TextField("192.168.1.10", text: $draft)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button("Guardar") {
+                    let value = draft
+                    DispatchQueue.main.async {
+                        if AppConfiguration.saveDevServerOverride(value) {
+                            showRestartHint = true
+                        } else {
+                            showInvalidServer = true
+                        }
+                    }
+                }
+                if !AppConfiguration.devServerOverrideRaw.isEmpty {
+                    Button("Usar la del build", role: .destructive) {
+                        AppConfiguration.clearDevServerOverride()
+                        DispatchQueue.main.async { showRestartHint = true }
+                    }
+                }
+                Button("Cancelar", role: .cancel) {}
+            } message: {
+                Text("Escribe la IP de tu Mac. Cierra y vuelve a abrir la app para conectarte.")
+            }
+            .alert("IP no válida", isPresented: $showInvalidServer) {
+                Button("Reintentar") { isPresented = true }
+                Button("Cancelar", role: .cancel) {}
+            } message: {
+                Text("Usa una IP como 192.168.1.10, o la URL completa con puerto.")
+            }
+            .alert("Reinicia la app", isPresented: $showRestartHint) {
+                Button("Entendido", role: .cancel) {}
+            } message: {
+                Text("Cierra Dobbi y ábrela de nuevo. Ahí se conecta a la IP que guardaste.")
+            }
+    }
+}
+
+extension View {
+    func devServerConnectionAlerts(isPresented: Binding<Bool>) -> some View {
+        modifier(DevServerConnectionAlerts(isPresented: isPresented))
+    }
+}
+#endif
+
 struct ProfileAccountSection: View {
+#if DOBBY_DEV
+    @State private var showServerDialog = false
+#endif
     let isDeletingAccount: Bool
     let deleteAccountError: String?
     let onLogout: () -> Void
@@ -69,6 +131,24 @@ struct ProfileAccountSection: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, 16)
 
+            #if DOBBY_DEV
+            Button {
+                showServerDialog = true
+            } label: {
+                VStack(spacing: 2) {
+                    Text("Server connection")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(devPurple)
+                    Text(AppConfiguration.devServerDisplayHost)
+                        .font(.caption)
+                        .foregroundStyle(muted)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 6)
+            }
+            .buttonStyle(.plain)
+            #endif
+
             #if DEBUG
             HStack(spacing: 8) {
                 Text("Opciones de desarrollo")
@@ -124,6 +204,9 @@ struct ProfileAccountSection: View {
             }
         }
         .padding(.top, 4)
+        #if DOBBY_DEV
+        .devServerConnectionAlerts(isPresented: $showServerDialog)
+        #endif
     }
 
     private func accountRow(

@@ -119,7 +119,8 @@ final class HomeTabViewModel {
             return OrderPricing(
                 productsSubtotal: subtotal,
                 delivery: DeliveryPricingCalculator.waived(distanceKm: km ?? 0),
-                ivaRate: deliveryPricingSettings.ivaRate
+                ivaRate: deliveryPricingSettings.ivaRate,
+                serviceFeeRate: deliveryPricingSettings.serviceFeeRate
             )
         }
         guard let km else { return nil }
@@ -134,7 +135,8 @@ final class HomeTabViewModel {
         return OrderPricing(
             productsSubtotal: subtotal,
             delivery: delivery,
-            ivaRate: deliveryPricingSettings.ivaRate
+            ivaRate: deliveryPricingSettings.ivaRate,
+            serviceFeeRate: deliveryPricingSettings.serviceFeeRate
         )
     }
 

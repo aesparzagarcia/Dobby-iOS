@@ -18,6 +18,7 @@ struct DeliveryPricingConfigDTO: Decodable, Sendable {
     let zoneCFee: Double
     let zoneDFee: Double
     let ivaRate: Double?
+    let serviceFeeRate: Double?
 
     func toSettings() -> DeliveryPricingSettings {
         DeliveryPricingSettings(
@@ -32,7 +33,8 @@ struct DeliveryPricingConfigDTO: Decodable, Sendable {
             zoneBFee: zoneBFee,
             zoneCFee: zoneCFee,
             zoneDFee: zoneDFee,
-            ivaRate: normalizeIvaRate(ivaRate ?? defaultIvaRate)
+            ivaRate: normalizeIvaRate(ivaRate ?? defaultIvaRate),
+            serviceFeeRate: normalizeServiceFeeRate(serviceFeeRate ?? defaultServiceFeeRate)
         )
     }
 }

@@ -7,7 +7,8 @@
 
 import Foundation
 
-private let serviceFeeRate = 0.08
+/// Solo hasta que llegue `serviceFeeRate` de `app/delivery-pricing-config`.
+let defaultServiceFeeRate = 0.08
 /// IVA México por defecto; puede venir de `app/delivery-pricing-config`.
 let defaultIvaRate = 0.16
 
@@ -25,6 +26,8 @@ struct DeliveryPricingSettings: Equatable, Sendable {
     var zoneDFee: Double
     /// IVA sobre tarifa de uso (fracción, ej. 0.16).
     var ivaRate: Double
+    /// Tarifa de uso (fracción, ej. 0.10). Viene del servidor.
+    var serviceFeeRate: Double
 
     static let `default` = DeliveryPricingSettings(
         baseFee: 25,
@@ -38,7 +41,8 @@ struct DeliveryPricingSettings: Equatable, Sendable {
         zoneBFee: 10,
         zoneCFee: 25,
         zoneDFee: 50,
-        ivaRate: defaultIvaRate
+        ivaRate: defaultIvaRate,
+        serviceFeeRate: defaultServiceFeeRate
     )
 }
 
@@ -78,10 +82,12 @@ struct OrderPricing: Equatable, Sendable {
     var productsSubtotal: Double
     var delivery: DeliveryPricingBreakdown
     var ivaRate: Double = defaultIvaRate
+    /// Fracción del subtotal. Viene de `deliveryPricingSettings.serviceFeeRate`.
+    var serviceFeeRate: Double = defaultServiceFeeRate
 
-    /// Tarifa de uso de la app con IVA incluido (8% del subtotal).
+    /// Tarifa de uso de la app con IVA incluido.
     var serviceFee: Double {
-        roundMoney(productsSubtotal * serviceFeeRate)
+        roundMoney(productsSubtotal * normalizeServiceFeeRate(serviceFeeRate))
     }
 
     /// Base de la tarifa (sin IVA).
@@ -97,6 +103,14 @@ struct OrderPricing: Equatable, Sendable {
     var grandTotal: Double {
         roundMoney(productsSubtotal + serviceFee + delivery.finalDeliveryFee)
     }
+}
+
+/// Acepta 10 como porcentaje o 0.10 como fracción.
+func normalizeServiceFeeRate(_ raw: Double, fallback: Double = defaultServiceFeeRate) -> Double {
+    guard raw.isFinite else { return fallback }
+    let fraction = raw > 1 ? raw / 100 : raw
+    guard fraction >= 0, fraction <= 1 else { return fallback }
+    return (fraction * 10_000).rounded() / 10_000
 }
 
 func normalizeIvaRate(_ raw: Double) -> Double {
