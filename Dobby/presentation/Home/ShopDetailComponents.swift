@@ -269,7 +269,7 @@ struct ShopDetailProductCard: View {
     }
 
     private var showOptions: Bool {
-        product.hasMultiplePresentations && !isCarWash
+        (product.hasMultiplePresentations || product.hasComboChoices) && !isCarWash
     }
 
     private var listPrice: Double {

@@ -55,6 +55,7 @@
 		BCBCBCBCB9D443893848901 /* MyAddressesBottomSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCBCBCBCB9D443893848902 /* MyAddressesBottomSheet.swift */; };
 		BS01BS01BS0144389384901 /* BestSellersScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = BS01BS01BS0144389384902 /* BestSellersScreen.swift */; };
 		BS02BS02BS0244389384901 /* BestSellersViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BS02BS02BS0244389384902 /* BestSellersViewModel.swift */; };
+		C0B0C4A71A2B4C8D9E0F1122 /* ComboCart.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0B0C4A81A2B4C8D9E0F3344 /* ComboCart.swift */; };
 		C121DDCF362F4382A049EA99 /* DobbyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E50810FB3FDE4E649C683C80 /* DobbyApp.swift */; };
 		C7C7C7C7C7C7C443893848901 /* ProductDetailScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7C7C7C7C7C7C443893848902 /* ProductDetailScreen.swift */; };
 		CRJ2CRJ2CRJ244389384901 /* CrashlyticsJourney.swift in Sources */ = {isa = PBXBuildFile; fileRef = CRJ1CRJ1CRJ144389384902 /* CrashlyticsJourney.swift */; };
@@ -195,6 +196,7 @@
 		BDE6F0200624494F9A87CF10 /* AuthRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthRepository.swift; sourceTree = "<group>"; };
 		BS01BS01BS0144389384902 /* BestSellersScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BestSellersScreen.swift; sourceTree = "<group>"; };
 		BS02BS02BS0244389384902 /* BestSellersViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BestSellersViewModel.swift; sourceTree = "<group>"; };
+		C0B0C4A81A2B4C8D9E0F3344 /* ComboCart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComboCart.swift; sourceTree = "<group>"; };
 		C7C7C7C7C7C7C443893848902 /* ProductDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductDetailScreen.swift; sourceTree = "<group>"; };
 		CFGDEV0012F7F0C7300140ABA /* Dev.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Dev.xcconfig; sourceTree = "<group>"; };
 		CFGPRD0012F7F0C7300140ABA /* Prod.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Prod.xcconfig; sourceTree = "<group>"; };
@@ -387,6 +389,7 @@
 				BDE6F0200624494F9A87CF10 /* AuthRepository.swift */,
 				91A0AD75A14047648AE48F34 /* AuthResult.swift */,
 				1161CEE73B9D443893848921 /* HomeModels.swift */,
+				C0B0C4A81A2B4C8D9E0F3344 /* ComboCart.swift */,
 				K3K3K3K3K3K344389384902 /* ActiveOrder.swift */,
 				K5K5K5K5K5K544389384902 /* OrderTracking.swift */,
 				K8K8K8K8K8K844389384902 /* OrderPushNavigation.swift */,
@@ -854,6 +857,7 @@
 				FA7F5034FBC243B7A0A05270 /* RegisterUserScreen.swift in Sources */,
 				21AEE7CBF5AE437F969BE4A5 /* RegisterUserViewModel.swift in Sources */,
 				0F5607CAF37446D1BDB0657A /* HomeModels.swift in Sources */,
+				C0B0C4A71A2B4C8D9E0F1122 /* ComboCart.swift in Sources */,
 				1A1A1A1A1B9D443893848901 /* AddressDisplay.swift in Sources */,
 				1A1A1A1A1B9D443893848903 /* AddressDuplicate.swift in Sources */,
 				2A2A2A2A2B9D443893848901 /* HomeDTOs.swift in Sources */,
@@ -1082,7 +1086,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Dobby/Dobby.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 15;
 				DEVELOPMENT_TEAM = K7XK7A4TT3;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1100,7 +1104,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1.3;
+				MARKETING_VERSION = 1.1.4;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -1115,7 +1119,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Dobby/Dobby.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 15;
 				DEVELOPMENT_TEAM = K7XK7A4TT3;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1133,7 +1137,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1.3;
+				MARKETING_VERSION = 1.1.4;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;

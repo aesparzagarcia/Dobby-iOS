@@ -61,6 +61,21 @@ struct ProductVariant: Identifiable, Hashable, Sendable {
     let price: Double
 }
 
+struct ProductOption: Identifiable, Hashable, Sendable {
+    let id: String
+    let name: String
+    var imageUrl: String? = nil
+}
+
+struct ProductOptionGroup: Identifiable, Hashable, Sendable {
+    let id: String
+    let name: String
+    let minSelect: Int
+    let maxSelect: Int
+    var imageUrl: String? = nil
+    let options: [ProductOption]
+}
+
 /// Parity with Android `com.ares.ewe.domain.model.ShopProduct` (`app/shops/{id}/products`).
 struct ShopProduct: Identifiable, Hashable, Sendable {
     let id: String
@@ -75,8 +90,11 @@ struct ShopProduct: Identifiable, Hashable, Sendable {
     let shopId: String?
     let category: String?
     var variants: [ProductVariant] = []
+    var optionGroups: [ProductOptionGroup] = []
 
     var hasMultiplePresentations: Bool { variants.count > 1 }
+
+    var hasComboChoices: Bool { !optionGroups.isEmpty }
 
     var displayListPrice: Double {
         hasMultiplePresentations ? (variants.map(\.price).min() ?? price) : price
@@ -160,8 +178,11 @@ struct ProductDetail: Sendable {
     let shopRate: Float
     let shopRatingCount: Int
     var variants: [ProductVariant] = []
+    var optionGroups: [ProductOptionGroup] = []
 
     var hasMultiplePresentations: Bool { variants.count > 1 }
+
+    var hasComboChoices: Bool { !optionGroups.isEmpty }
 }
 
 /// Parity with Android `ServiceDetail` (`GET app/services/:id`).

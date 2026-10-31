@@ -143,7 +143,8 @@ private func mapShopProduct(_ p: ShopProductDTO, fallbackShopId: String) -> Shop
         shopId: CartShopSwitchPolicy.normalized(p.shopId)
             ?? CartShopSwitchPolicy.normalized(fallbackShopId),
         category: p.category,
-        variants: mapProductVariants(p.variants)
+        variants: mapProductVariants(p.variants),
+        optionGroups: mapOptionGroups(p.optionGroups)
     )
 }
 
@@ -168,8 +169,31 @@ private func mapProductDetail(_ dto: ProductDetailDTO) -> ProductDetail {
         shopLogoUrl: AppConfiguration.fullImageURL(dto.shopLogoUrl),
         shopRate: dto.shopRate ?? 0,
         shopRatingCount: dto.shopRatingCount ?? 0,
-        variants: mapProductVariants(dto.variants)
+        variants: mapProductVariants(dto.variants),
+        optionGroups: mapOptionGroups(dto.optionGroups)
     )
+}
+
+private func mapOptionGroups(_ groups: [ProductOptionGroupDTO]?) -> [ProductOptionGroup] {
+    (groups ?? []).compactMap { group in
+        let id = group.id?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let name = group.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let options = group.options.compactMap { option -> ProductOption? in
+            let optionId = option.id?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let optionName = option.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !optionId.isEmpty, !optionName.isEmpty else { return nil }
+            return ProductOption(id: optionId, name: optionName, imageUrl: AppConfiguration.fullImageURL(option.imageUrl))
+        }
+        guard !id.isEmpty, !name.isEmpty, !options.isEmpty else { return nil }
+        return ProductOptionGroup(
+            id: id,
+            name: name,
+            minSelect: group.minSelect,
+            maxSelect: group.maxSelect,
+            imageUrl: AppConfiguration.fullImageURL(group.imageUrl),
+            options: options
+        )
+    }
 }
 
 private func mapProductVariants(_ variants: [ProductVariantDTO]?) -> [ProductVariant] {

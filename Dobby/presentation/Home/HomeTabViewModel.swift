@@ -209,6 +209,7 @@ final class HomeTabViewModel {
         variant: ProductVariant? = nil,
         quantity: Int = 1
     ) -> AddToCartResult {
+        if product.hasComboChoices { return .success }
         if isLoggedIn && !hasValidDeliveryAddress {
             pendingCartAdd = .shopProduct(
                 product: product,

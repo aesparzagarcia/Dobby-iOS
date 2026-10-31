@@ -67,6 +67,8 @@ struct ProfileTabScreen: View {
     @State private var orderHistoryViewModel: OrderHistoryViewModel?
     @State private var showDeleteConfirm = false
     @State private var showDeleteFinalConfirm = false
+    @State private var serverReachable: Bool?
+    @State private var serverCheckID = 0
 
     var body: some View {
         NavigationStack(path: $navigationPath) {
@@ -151,11 +153,13 @@ struct ProfileTabScreen: View {
                     .buttonStyle(.plain)
                 }
 
-                Text("Sigue acumulando XP y desbloquea recompensas increíbles 🎉")
-                    .font(.body)
-                    .foregroundStyle(ProfilePalette.muted)
-                    .padding(.top, 4)
-                    .padding(.bottom, 16)
+                if !viewModel.uiState.isGuest {
+                    Text("Sigue acumulando XP y desbloquea recompensas increíbles 🎉")
+                        .font(.body)
+                        .foregroundStyle(ProfilePalette.muted)
+                        .padding(.top, 4)
+                        .padding(.bottom, 16)
+                }
 
                 content
             }
@@ -214,32 +218,220 @@ struct ProfileTabScreen: View {
     }
 
     private var guestBody: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Inicia sesión para ver tu perfil, historial de pedidos y recompensas.")
+        VStack(spacing: 0) {
+            guestAvatar
+                .padding(.top, 12)
+
+            Text("Inicia sesión para continuar")
+                .font(.title3.weight(.bold))
+                .foregroundStyle(Color(red: 0.11, green: 0.11, blue: 0.12))
+                .multilineTextAlignment(.center)
+                .padding(.top, 18)
+
+            Text("Sigue acumulando XP y desbloquea\nrecompensas increíbles 🎉")
                 .font(.body)
-                .foregroundStyle(ProfilePalette.muted)
+                .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+                .multilineTextAlignment(.center)
+                .padding(.top, 8)
 
             Button(action: onRequireLogin) {
-                Text("Iniciar sesión")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(ProfilePalette.primary)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                HStack(spacing: 8) {
+                    Text("Iniciar sesión")
+                        .font(.body.weight(.semibold))
+                    Image(systemName: "arrow.right")
+                        .font(.body.weight(.semibold))
+                }
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 16)
+                .background(Color(red: 0.11, green: 0.11, blue: 0.12))
+                .clipShape(Capsule())
             }
             .buttonStyle(.plain)
+            .padding(.top, 20)
 
-            whiteCard {
-                Button {
-                    openURL(profileSupportURL)
-                } label: {
-                    menuRow(title: "Ayuda y soporte", systemImage: "questionmark.circle.fill")
+            VStack(spacing: 10) {
+                guestBenefitCard(
+                    title: "Acumula XP",
+                    subtitle: "Gana puntos con cada pedido",
+                    systemImage: "trophy.fill",
+                    iconTint: Color(red: 0.49, green: 0.42, blue: 0.95),
+                    iconBackground: Color(red: 0.95, green: 0.93, blue: 1),
+                    action: onRequireLogin
+                )
+                guestBenefitCard(
+                    title: "Desbloquea recompensas",
+                    subtitle: "Obtén descuentos y beneficios exclusivos",
+                    systemImage: "gift.fill",
+                    iconTint: Color(red: 0.89, green: 0.36, blue: 0.45),
+                    iconBackground: Color(red: 1, green: 0.94, blue: 0.95),
+                    action: onRequireLogin
+                )
+                guestBenefitCard(
+                    title: "Tu historial de pedidos",
+                    subtitle: "Consulta y reordena fácilmente",
+                    systemImage: "clock.fill",
+                    iconTint: Color(red: 0.25, green: 0.64, blue: 0.42),
+                    iconBackground: Color(red: 0.92, green: 0.97, blue: 0.94),
+                    action: onRequireLogin
+                )
+                guestBenefitCard(
+                    title: "Ayuda y soporte",
+                    subtitle: "Resuelve tus dudas",
+                    systemImage: "questionmark.circle",
+                    iconTint: Color(red: 0.56, green: 0.56, blue: 0.58),
+                    iconBackground: Color(red: 0.96, green: 0.96, blue: 0.97),
+                    action: { openURL(profileSupportURL) }
+                )
+            }
+            .padding(.top, 16)
+
+            guestServerStatus
+                .padding(.top, 22)
+        }
+        .task(id: serverCheckID) {
+            guard serverCheckID > 0 else { return }
+            serverReachable = nil
+            serverReachable = await pingServerHealth()
+        }
+        .onAppear { serverCheckID += 1 }
+        #if DOBBY_DEV
+        .onChange(of: showServerDialog) { _, isOpen in
+            if !isOpen { serverCheckID += 1 }
+        }
+        #endif
+    }
+
+    private var guestAvatar: some View {
+        ZStack {
+            Image(systemName: "sparkle")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Color(red: 0.79, green: 0.77, blue: 0.96))
+                .offset(x: -52, y: -36)
+            Text("+")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(Color(red: 0.84, green: 0.82, blue: 0.95))
+                .offset(x: 54, y: -24)
+            Text("+")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(Color(red: 0.84, green: 0.82, blue: 0.95))
+                .offset(x: -58, y: 18)
+            Circle()
+                .fill(Color(red: 0.95, green: 0.96, blue: 0.97))
+                .frame(width: 104, height: 104)
+            Image(systemName: "person.fill")
+                .font(.system(size: 52))
+                .foregroundStyle(Color(red: 0.72, green: 0.74, blue: 0.78))
+            Image(systemName: "lock.fill")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+                .frame(width: 34, height: 34)
+                .background(Circle().fill(Color.white))
+                .overlay(Circle().stroke(Color(red: 0.90, green: 0.90, blue: 0.92), lineWidth: 1))
+                .offset(x: 34, y: 34)
+        }
+        .frame(width: 132, height: 132)
+    }
+
+    private func guestBenefitCard(
+        title: String,
+        subtitle: String,
+        systemImage: String,
+        iconTint: Color,
+        iconBackground: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(iconTint)
+                    .frame(width: 44, height: 44)
+                    .background(iconBackground)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Color(red: 0.11, green: 0.11, blue: 0.12))
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+                        .multilineTextAlignment(.leading)
                 }
-                .buttonStyle(.plain)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color(red: 0.78, green: 0.78, blue: 0.80))
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 14)
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(Color(red: 0.93, green: 0.93, blue: 0.95), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var serverStatusStyle: (label: String, color: Color) {
+        switch serverReachable {
+        case true:
+            return ("En línea", Color(red: 0.20, green: 0.78, blue: 0.35))
+        case false:
+            return ("No conectado", Color(red: 0.96, green: 0.23, blue: 0.21))
+        case nil:
+            return ("Comprobando…", Color(red: 0.68, green: 0.68, blue: 0.70))
+        }
+    }
+
+    private var guestServerStatus: some View {
+        let style = serverStatusStyle
+        let status = VStack(spacing: 4) {
+            Text("Conexión con servidor")
+                .font(.caption)
+                .foregroundStyle(Color(red: 0.68, green: 0.68, blue: 0.70))
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(style.color)
+                    .frame(width: 7, height: 7)
+                Text(style.label)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(style.color)
             }
         }
-        .padding(.top, 8)
+        .frame(maxWidth: .infinity)
+        #if DOBBY_DEV
+        return Button {
+            showServerDialog = true
+        } label: {
+            status
+        }
+        .buttonStyle(.plain)
+        #else
+        return status
+        #endif
+    }
+
+    private func pingServerHealth() async -> Bool {
+        let absolute = AppConfiguration.apiBaseURL.absoluteString
+        let origin: String
+        if let range = absolute.range(of: "/api", options: .backwards) {
+            origin = String(absolute[..<range.lowerBound])
+        } else {
+            origin = absolute.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        }
+        guard let url = URL(string: origin + "/health") else { return false }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 4)
+        request.httpMethod = "GET"
+        do {
+            let (_, response) = try await URLSession.shared.data(for: request)
+            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            return (200...299).contains(code)
+        } catch {
+            return false
+        }
     }
 
     private func profileBody(_ s: ProfileUiState) -> some View {

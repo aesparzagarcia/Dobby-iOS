@@ -49,12 +49,18 @@ final class OrderRepositoryImpl: OrderRepository, @unchecked Sendable {
         guard let token = sessionStore.accessToken() else {
             return .failure(.notAuthenticated)
         }
-        let bodyItems = items.map {
-            CreateOrderItemRequestDTO(
-                productId: $0.productId,
-                quantity: $0.quantity,
-                price: $0.unitPrice,
-                variantId: $0.variantId.isEmpty ? nil : $0.variantId
+        let bodyItems = items.map { item -> CreateOrderItemRequestDTO in
+            let combo = ComboCart.isComboLine(item.variantId)
+            return CreateOrderItemRequestDTO(
+                productId: item.productId,
+                quantity: item.quantity,
+                price: item.unitPrice,
+                variantId: combo ? nil : (item.variantId.isEmpty ? nil : item.variantId),
+                choices: combo
+                    ? ComboCart.decode(item.variantId).map {
+                        OrderChoiceRequestDTO(groupName: $0.groupName, optionName: $0.optionName)
+                    }
+                    : []
             )
         }
         let body = CreateOrderRequestDTO(

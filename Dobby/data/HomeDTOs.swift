@@ -41,6 +41,21 @@ struct FeaturedPlaceDTO: Decodable {
     }
 }
 
+struct ProductOptionDTO: Decodable, Sendable {
+    let id: String?
+    let name: String
+    let imageUrl: String?
+}
+
+struct ProductOptionGroupDTO: Decodable, Sendable {
+    let id: String?
+    let name: String
+    let minSelect: Int
+    let maxSelect: Int
+    let imageUrl: String?
+    let options: [ProductOptionDTO]
+}
+
 struct ProductVariantDTO: Decodable, Sendable {
     let id: String?
     let name: String
@@ -60,9 +75,10 @@ struct ShopProductDTO: Decodable {
     let discount: Int
     let category: String?
     let variants: [ProductVariantDTO]?
+    let optionGroups: [ProductOptionGroupDTO]?
 
     enum CodingKeys: String, CodingKey {
-        case id, name, description, price, imageUrl, rate, discount, category, variants
+        case id, name, description, price, imageUrl, rate, discount, category, variants, optionGroups
         case shopId = "shop_id"
         case ratingCount = "rating_count"
         case hasPromotion = "has_promotion"
@@ -134,9 +150,10 @@ struct ProductDetailDTO: Decodable {
     let hasPromotion: Bool
     let discount: Int
     let variants: [ProductVariantDTO]?
+    let optionGroups: [ProductOptionGroupDTO]?
 
     enum CodingKeys: String, CodingKey {
-        case id, name, description, price, imageUrls, rate, discount, variants
+        case id, name, description, price, imageUrls, rate, discount, variants, optionGroups
         case shopId = "shop_id"
         case shopType = "shop_type"
         case shopName = "shop_name"

@@ -34,6 +34,8 @@ struct ProductDetailScreen: View {
 
     @State private var quantity = 1
     @State private var selectedVariantId = ""
+    @State private var selectedOptionIds: Set<String> = []
+    @State private var expandedComboGroupId: String? = nil
     @State private var loadedDetail: ProductDetail?
     @State private var detailFetchFinished = false
     @State private var imagePage = 0
@@ -172,8 +174,26 @@ struct ProductDetailScreen: View {
         return nil
     }
 
+    private var displayGroups: [ProductOptionGroup] {
+        loadedDetail?.optionGroups ?? []
+    }
+
+    private var comboReady: Bool {
+        ComboCart.isComplete(groups: displayGroups, selected: selectedOptionIds)
+    }
+
+    private var comboVariantForCart: ProductVariant? {
+        guard !displayGroups.isEmpty, comboReady else { return nil }
+        let choices = ComboCart.choices(groups: displayGroups, selected: selectedOptionIds)
+        return ProductVariant(
+            id: ComboCart.encode(choices),
+            name: ComboCart.summary(choices),
+            price: displayProduct.price
+        )
+    }
+
     private var canAddToCart: Bool {
-        quantity > 0 && effectiveShopAvailable && (loadedDetail != nil || !product.isPromotionPushStub)
+        quantity > 0 && effectiveShopAvailable && comboReady && (loadedDetail != nil || !product.isPromotionPushStub)
     }
 
     private var isFavorite: Bool {
@@ -288,7 +308,7 @@ struct ProductDetailScreen: View {
             Button("Cancelar", role: .cancel) {}
             Button("Continuar", role: .destructive) {
                 onClearCart()
-                switch onAddToCart(quantity, loadedDetail, selectedVariant) {
+                switch onAddToCart(quantity, loadedDetail, comboVariantForCart ?? selectedVariant) {
                 case .success:
                     quantity = 1
                 case .blockedCarWash:
@@ -393,7 +413,12 @@ struct ProductDetailScreen: View {
                     .padding(.top, 10)
             }
 
-            if showVariants {
+            if !displayGroups.isEmpty {
+                comboPicker
+                    .padding(.top, 14)
+                priceBlock
+                    .padding(.top, 14)
+            } else if showVariants {
                 ProductVariantPicker(
                     variants: displayVariants,
                     selectedId: selectedVariantId,
@@ -481,6 +506,129 @@ struct ProductDetailScreen: View {
             Circle()
                 .stroke(ProductDetailPalette.divider, lineWidth: 1)
         }
+    }
+
+    private var comboPicker: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(Array(displayGroups.enumerated()), id: \.element.id) { index, group in
+                let expanded = expandedComboGroupId == group.id
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 12) {
+                        ZStack(alignment: .bottomLeading) {
+                            comboThumb(group.imageUrl, size: 52)
+                            Text("\(index + 1)")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(.white)
+                                .frame(width: 20, height: 20)
+                                .background(Circle().fill(Color(red: 0.11, green: 0.11, blue: 0.12)))
+                                .offset(x: -4, y: 4)
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(group.name)
+                                .font(.headline)
+                                .foregroundStyle(.primary)
+                            Text(comboChooseLabel(min: group.minSelect, max: group.maxSelect))
+                                .font(.caption)
+                                .foregroundStyle(ProductDetailPalette.mutedText)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(ProductDetailPalette.mutedText)
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        expandedComboGroupId = expanded ? nil : group.id
+                    }
+                    if expanded {
+                        ForEach(group.options) { option in
+                            let selected = selectedOptionIds.contains(option.id)
+                            Button {
+                                toggleComboOption(group: group, optionId: option.id)
+                            } label: {
+                                HStack(spacing: 10) {
+                                    ZStack {
+                                        Circle()
+                                            .stroke(Color(red: 0.11, green: 0.11, blue: 0.12), lineWidth: 1.5)
+                                            .frame(width: 22, height: 22)
+                                        if selected {
+                                            Circle()
+                                                .fill(Color(red: 0.11, green: 0.11, blue: 0.12))
+                                                .frame(width: 22, height: 22)
+                                            Circle()
+                                                .fill(Color.white)
+                                                .frame(width: 8, height: 8)
+                                        }
+                                    }
+                                    comboThumb(option.imageUrl, size: 44)
+                                    Text(option.name)
+                                        .font(.body.weight(selected ? .semibold : .regular))
+                                        .foregroundStyle(.primary)
+                                    Spacer()
+                                }
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 10)
+                                .background(Color.white)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 14)
+                                        .stroke(selected ? Color(red: 0.11, green: 0.11, blue: 0.12) : ProductDetailPalette.divider, lineWidth: 1)
+                                )
+                                .clipShape(RoundedRectangle(cornerRadius: 14))
+                            }
+                            .buttonStyle(.plain)
+                            .padding(.horizontal, 12)
+                        }
+                        .padding(.bottom, 12)
+                    }
+                }
+                .background(Color.white)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16)
+                        .stroke(ProductDetailPalette.divider, lineWidth: 1)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+            }
+        }
+        .onAppear {
+            if expandedComboGroupId == nil {
+                expandedComboGroupId = displayGroups.first?.id
+            }
+        }
+        .onChange(of: displayGroups.map(\.id)) { _, ids in
+            if expandedComboGroupId == nil || !ids.contains(expandedComboGroupId ?? "") {
+                expandedComboGroupId = ids.first
+            }
+        }
+    }
+
+    private func comboChooseLabel(min: Int, max: Int) -> String {
+        if min == max {
+            return min == 1 ? "Elige 1 opción" : "Elige \(min) opciones"
+        }
+        return "Elige \(min) a \(max) opciones"
+    }
+
+    private func comboThumb(_ url: String?, size: CGFloat) -> some View {
+        LoadingRemoteImage(urlString: url, contentMode: .fill) {
+            Color(red: 0.95, green: 0.96, blue: 0.97)
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    private func toggleComboOption(group: ProductOptionGroup, optionId: String) {
+        let groupIds = Set(group.options.map(\.id))
+        var current = selectedOptionIds.intersection(groupIds)
+        if current.contains(optionId) {
+            current.remove(optionId)
+        } else if group.maxSelect <= 1 {
+            current = [optionId]
+        } else if current.count < group.maxSelect {
+            current.insert(optionId)
+        }
+        selectedOptionIds = selectedOptionIds.subtracting(groupIds).union(current)
     }
 
     private var priceBlock: some View {
@@ -578,7 +726,7 @@ struct ProductDetailScreen: View {
                 .clipShape(Capsule())
 
                 Button {
-                    switch onAddToCart(quantity, loadedDetail, selectedVariant) {
+                    switch onAddToCart(quantity, loadedDetail, comboVariantForCart ?? selectedVariant) {
                     case .success:
                         quantity = 1
                     case .blockedCarWash:

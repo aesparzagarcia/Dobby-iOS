@@ -7,11 +7,17 @@
 
 import Foundation
 
+struct OrderChoiceRequestDTO: Encodable, Sendable {
+    let groupName: String
+    let optionName: String
+}
+
 struct CreateOrderItemRequestDTO: Encodable, Sendable {
     let productId: String
     let quantity: Int
     let price: Double
     let variantId: String?
+    var choices: [OrderChoiceRequestDTO] = []
 }
 
 struct CreateServicePaymentItemRequestDTO: Encodable, Sendable {
