@@ -25,6 +25,7 @@ final class DobbyAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificatio
         if let userInfo = launchOptions?[.remoteNotification] as? [AnyHashable: Any] {
             DispatchQueue.main.async {
                 self.handleProductPromotionPush(userInfo: userInfo)
+                self.handleNewRestaurantPush(userInfo: userInfo)
             }
         }
         return true
@@ -75,6 +76,7 @@ final class DobbyAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificatio
         postOrderRefresh(userInfo: userInfo)
         postOpenOrderTrackingIfNeeded(userInfo: userInfo)
         handleProductPromotionPush(userInfo: userInfo)
+        handleNewRestaurantPush(userInfo: userInfo)
         completionHandler()
     }
 
@@ -126,15 +128,45 @@ final class DobbyAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificatio
         )
     }
 
+    private func handleNewRestaurantPush(userInfo: [AnyHashable: Any]) {
+        guard isNewRestaurantPayload(userInfo) else { return }
+        guard let shopId = shopId(from: userInfo) else { return }
+        let name = shopName(from: userInfo)
+        DobbyOrderRealtime.PendingShop.store(shopId: shopId, shopName: name)
+        var info: [String: String] = ["shop_id": shopId]
+        if let name { info["shop_name"] = name }
+        NotificationCenter.default.post(
+            name: DobbyOrderRealtime.openShopNotification,
+            object: nil,
+            userInfo: info
+        )
+    }
+
+    private func isNewRestaurantPayload(_ userInfo: [AnyHashable: Any]) -> Bool {
+        if pushType(from: userInfo) == "new_restaurant" { return true }
+        let openScreen = stringValue(userInfo, keys: ["open_screen", "gcm.notification.open_screen"])
+        return shopId(from: userInfo) != nil && productId(from: userInfo) == nil && openScreen == "shop_detail"
+    }
+
     private func isProductPromotionPayload(_ userInfo: [AnyHashable: Any]) -> Bool {
-        if pushType(from: userInfo) == "product_promotion" { return true }
+        let type = pushType(from: userInfo)
+        if type == "product_promotion" || type == "new_product" { return true }
         let openScreen = stringValue(userInfo, keys: ["open_screen", "gcm.notification.open_screen"])
         return productId(from: userInfo) != nil && openScreen == "product_detail"
     }
 
     private func isConsumerPushPayload(_ userInfo: [AnyHashable: Any]) -> Bool {
         let type = pushType(from: userInfo)
-        return type == nil || type == "order_status" || type == "courier_arrived" || type == "product_promotion"
+        return type == nil
+            || type == "order_status"
+            || type == "courier_arrived"
+            || type == "product_promotion"
+            || type == "new_product"
+            || type == "new_restaurant"
+    }
+
+    private func shopName(from userInfo: [AnyHashable: Any]) -> String? {
+        stringValue(userInfo, keys: ["shop_name", "gcm.notification.shop_name"])
     }
 
     private func isOrderPushPayload(_ userInfo: [AnyHashable: Any]) -> Bool {

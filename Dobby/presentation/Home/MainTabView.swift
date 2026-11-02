@@ -39,6 +39,8 @@ struct MainTabView: View {
     @State private var pendingOpenProductShopId: String?
     @State private var pendingOpenProductName: String?
     @State private var pendingOpenProductDiscount: Int?
+    @State private var pendingOpenShopId: String?
+    @State private var pendingOpenShopName: String?
     /// When `true`, a pushed screen on Home (e.g. shop detail) is active — hide the floating tab bar.
     @State private var homeHidesFloatingTabBar = false
     /// When `true`, product detail or cart is visible on the Promotions tab — hide the floating tab bar.
@@ -117,6 +119,8 @@ struct MainTabView: View {
                         pendingOpenProductShopId: $pendingOpenProductShopId,
                         pendingOpenProductName: $pendingOpenProductName,
                         pendingOpenProductDiscount: $pendingOpenProductDiscount,
+                        pendingOpenShopId: $pendingOpenShopId,
+                        pendingOpenShopName: $pendingOpenShopName,
                         tokenRefresh: tokenRefresh,
                         onRequireLogin: onRequireLogin,
                         isLoggedIn: authRepository.isLoggedIn
@@ -192,6 +196,10 @@ struct MainTabView: View {
         .onReceive(NotificationCenter.default.publisher(for: DobbyOrderRealtime.openProductPromotionNotification)) { notification in
             openProductPromotionFromPush(notification.userInfo)
         }
+        .onReceive(NotificationCenter.default.publisher(for: DobbyOrderRealtime.openShopNotification)) { notification in
+            _ = DobbyOrderRealtime.PendingShop.consume()
+            openShopFromPush(notification.userInfo)
+        }
         .task {
             await tokenRefresh.refreshAccessTokenOnForeground()
             if let pending = DobbyOrderRealtime.PendingProductPromotion.consume() {
@@ -200,6 +208,11 @@ struct MainTabView: View {
                 pendingOpenProductShopId = pending.shopId
                 pendingOpenProductName = pending.productName
                 pendingOpenProductDiscount = pending.discountPercent
+            }
+            if let pending = DobbyOrderRealtime.PendingShop.consume() {
+                tab = .home
+                pendingOpenShopId = pending.shopId
+                pendingOpenShopName = pending.shopName
             }
         }
         .onChange(of: scenePhase) { _, phase in
@@ -234,6 +247,17 @@ struct MainTabView: View {
         } else {
             pendingOpenProductDiscount = nil
         }
+    }
+
+    private func openShopFromPush(_ userInfo: [AnyHashable: Any]?) {
+        let shopId = (userInfo?["shop_id"] as? String)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let shopId, !shopId.isEmpty else { return }
+        tab = .home
+        pendingOpenShopId = shopId
+        let name = (userInfo?["shop_name"] as? String)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        pendingOpenShopName = name?.isEmpty == false ? name : nil
     }
 
     private var shouldShowFloatingTabBar: Bool {

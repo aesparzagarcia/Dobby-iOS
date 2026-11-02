@@ -58,6 +58,8 @@ struct HomeTabScreen: View {
     @Binding var pendingOpenProductShopId: String?
     @Binding var pendingOpenProductName: String?
     @Binding var pendingOpenProductDiscount: Int?
+    @Binding var pendingOpenShopId: String?
+    @Binding var pendingOpenShopName: String?
     let tokenRefresh: ConsumerTokenRefreshService
     /// Guest browse: open phone login when cart needs an account.
     let onRequireLogin: () -> Void
@@ -73,6 +75,7 @@ struct HomeTabScreen: View {
     @State private var pendingShopPlace: FeaturedPlace?
     @State private var pendingProductRoute: ProductDetailRoute?
     @State private var pendingOpenCartAfterAddress = false
+    @State private var openingShopFromPushId: String?
     @FocusState private var searchFocused: Bool
 
     private func openAddressForPendingCart(openCartAfter: Bool = false) {
@@ -491,6 +494,9 @@ struct HomeTabScreen: View {
         .onChange(of: pendingOpenOrderTrackingId) { _, orderId in
             openOrderTrackingIfNeeded(orderId)
         }
+        .onChange(of: pendingOpenShopId) { _, shopId in
+            openRestaurantFromPush(shopId: shopId, shopName: pendingOpenShopName)
+        }
         .onChange(of: pendingOpenProductId) { _, productId in
             scheduleOpenProductPromotionIfNeeded(
                 productId: productId,
@@ -501,6 +507,7 @@ struct HomeTabScreen: View {
         }
         .onAppear {
             openOrderTrackingIfNeeded(pendingOpenOrderTrackingId)
+            openRestaurantFromPush(shopId: pendingOpenShopId, shopName: pendingOpenShopName)
             scheduleOpenProductPromotionIfNeeded(
                 productId: pendingOpenProductId,
                 shopId: pendingOpenProductShopId,
@@ -559,6 +566,55 @@ struct HomeTabScreen: View {
             }
         } message: {
             Text("Si entras a otra tienda perderás los productos de tu carrito actual.")
+        }
+    }
+
+    private func openRestaurantFromPush(shopId: String?, shopName: String?) {
+        guard let shopId = shopId?.trimmingCharacters(in: .whitespacesAndNewlines), !shopId.isEmpty else { return }
+        if openingShopFromPushId == shopId { return }
+        if navigationPath.contains(where: { route in
+            if case .shop(let r) = route { return r.shopId == shopId }
+            return false
+        }) {
+            pendingOpenShopId = nil
+            pendingOpenShopName = nil
+            return
+        }
+        openingShopFromPushId = shopId
+        let trimmedName = shopName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = (trimmedName?.isEmpty == false) ? trimmedName! : "Restaurante"
+        pendingOpenShopId = nil
+        pendingOpenShopName = nil
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            openingShopFromPushId = nil
+            guard !navigationPath.contains(where: { route in
+                if case .shop(let r) = route { return r.shopId == shopId }
+                return false
+            }) else { return }
+            let place = FeaturedPlace(
+                id: shopId,
+                name: name,
+                imageUrl: nil,
+                typeLabel: "Restaurante",
+                isService: false,
+                shopType: "RESTAURANT",
+                serviceCategory: nil,
+                rate: 0,
+                openingHour: nil,
+                closingHour: nil,
+                openingDays: [],
+                openingSchedules: [],
+                latitude: nil,
+                longitude: nil,
+                shopStatus: nil
+            )
+            if viewModel.needsShopSwitchConfirmationIfKnown(for: shopId) {
+                pendingShopPlace = place
+                showShopSwitchAlert = true
+            } else {
+                navigateToShop(place)
+            }
         }
     }
 

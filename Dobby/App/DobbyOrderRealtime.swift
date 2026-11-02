@@ -13,6 +13,8 @@ enum DobbyOrderRealtime {
     static let openOrderTrackingNotification = Notification.Name("com.ares.Dobby.openOrderTracking")
     /// User tapped a promotion push — open product detail for `product_id` / `shop_id` in userInfo.
     static let openProductPromotionNotification = Notification.Name("com.ares.Dobby.openProductPromotion")
+    /// User tapped a new-restaurant push — open the shop screen for `shop_id` in userInfo.
+    static let openShopNotification = Notification.Name("com.ares.Dobby.openShop")
 
     /// Holds product deep link until `MainTabView` is ready (cold start from push).
     enum PendingProductPromotion {
@@ -50,6 +52,28 @@ enum DobbyOrderRealtime {
             shopId = nil
             productName = nil
             discountPercent = nil
+            return result
+        }
+    }
+
+    /// Holds a restaurant deep link until `MainTabView` is ready (cold start from push).
+    enum PendingShop {
+        private(set) static var shopId: String?
+        private(set) static var shopName: String?
+
+        static func store(shopId: String, shopName: String?) {
+            let id = shopId.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !id.isEmpty else { return }
+            self.shopId = id
+            let trimmed = shopName?.trimmingCharacters(in: .whitespacesAndNewlines)
+            self.shopName = (trimmed?.isEmpty == false) ? trimmed : nil
+        }
+
+        static func consume() -> (shopId: String, shopName: String?)? {
+            guard let id = shopId, !id.isEmpty else { return nil }
+            let result = (id, shopName)
+            shopId = nil
+            shopName = nil
             return result
         }
     }
