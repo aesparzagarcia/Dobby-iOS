@@ -44,6 +44,7 @@ struct FeaturedPlaceDTO: Decodable {
 struct ProductOptionDTO: Decodable, Sendable {
     let id: String?
     let name: String
+    let price: Double?
     let imageUrl: String?
 }
 

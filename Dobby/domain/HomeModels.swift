@@ -65,6 +65,7 @@ struct ProductOption: Identifiable, Hashable, Sendable {
     let id: String
     let name: String
     var imageUrl: String? = nil
+    var price: Double = 0
 }
 
 struct ProductOptionGroup: Identifiable, Hashable, Sendable {

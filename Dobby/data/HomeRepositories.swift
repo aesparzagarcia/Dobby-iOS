@@ -182,7 +182,12 @@ private func mapOptionGroups(_ groups: [ProductOptionGroupDTO]?) -> [ProductOpti
             let optionId = option.id?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let optionName = option.name.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !optionId.isEmpty, !optionName.isEmpty else { return nil }
-            return ProductOption(id: optionId, name: optionName, imageUrl: AppConfiguration.fullImageURL(option.imageUrl))
+            return ProductOption(
+                id: optionId,
+                name: optionName,
+                imageUrl: AppConfiguration.fullImageURL(option.imageUrl),
+                price: option.price ?? 0
+            )
         }
         guard !id.isEmpty, !name.isEmpty, !options.isEmpty else { return nil }
         return ProductOptionGroup(

@@ -34,7 +34,7 @@ struct ProductDetailScreen: View {
 
     @State private var quantity = 1
     @State private var selectedVariantId = ""
-    @State private var selectedOptionIds: Set<String> = []
+    @State private var selectedOptionIds: [String] = []
     @State private var expandedComboGroupId: String? = nil
     @State private var loadedDetail: ProductDetail?
     @State private var detailFetchFinished = false
@@ -145,8 +145,12 @@ struct ProductDetailScreen: View {
             ?? displayVariants.min(by: { $0.price < $1.price })
     }
 
+    private var optionExtras: Double {
+        ComboCart.chargedExtra(groups: displayGroups, selected: selectedOptionIds)
+    }
+
     private var listPrice: Double {
-        selectedVariant?.price ?? displayProduct.price
+        (selectedVariant?.price ?? displayProduct.price) + optionExtras
     }
 
     private var discountedPrice: Double {
@@ -185,10 +189,16 @@ struct ProductDetailScreen: View {
     private var comboVariantForCart: ProductVariant? {
         guard !displayGroups.isEmpty, comboReady else { return nil }
         let choices = ComboCart.choices(groups: displayGroups, selected: selectedOptionIds)
+        let servingId = showVariants ? selectedVariant?.id : nil
+        let sizeName = showVariants ? selectedVariant?.name : nil
+        let summary = [sizeName, ComboCart.summary(choices)]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
         return ProductVariant(
-            id: ComboCart.encode(choices),
-            name: ComboCart.summary(choices),
-            price: displayProduct.price
+            id: ComboCart.encode(choices, servingId: servingId),
+            name: summary,
+            price: (selectedVariant?.price ?? displayProduct.price) + optionExtras
         )
     }
 
@@ -414,6 +424,16 @@ struct ProductDetailScreen: View {
             }
 
             if !displayGroups.isEmpty {
+                if showVariants {
+                    ProductVariantPicker(
+                        variants: displayVariants,
+                        selectedId: selectedVariantId,
+                        hasPromotion: displayProduct.hasPromotion,
+                        discount: displayProduct.discount,
+                        onSelect: { selectedVariantId = $0.id }
+                    )
+                    .padding(.top, 14)
+                }
                 comboPicker
                     .padding(.top, 14)
                 priceBlock
@@ -563,7 +583,7 @@ struct ProductDetailScreen: View {
                                         }
                                     }
                                     comboThumb(option.imageUrl, size: 44)
-                                    Text(option.name)
+                                    Text(ComboCart.showsOptionPrice(group: group, option: option, selected: selectedOptionIds) ? "\(option.name)  +\(String(format: "$%.2f", option.price))" : option.name)
                                         .font(.body.weight(selected ? .semibold : .regular))
                                         .foregroundStyle(.primary)
                                     Spacer()
@@ -620,15 +640,16 @@ struct ProductDetailScreen: View {
 
     private func toggleComboOption(group: ProductOptionGroup, optionId: String) {
         let groupIds = Set(group.options.map(\.id))
-        var current = selectedOptionIds.intersection(groupIds)
-        if current.contains(optionId) {
-            current.remove(optionId)
+        var current = selectedOptionIds.filter { groupIds.contains($0) }
+        if let index = current.firstIndex(of: optionId) {
+            current.remove(at: index)
         } else if group.maxSelect <= 1 {
             current = [optionId]
         } else if current.count < group.maxSelect {
-            current.insert(optionId)
+            current.append(optionId)
         }
-        selectedOptionIds = selectedOptionIds.subtracting(groupIds).union(current)
+        let others = selectedOptionIds.filter { !groupIds.contains($0) }
+        selectedOptionIds = others + current
     }
 
     private var priceBlock: some View {

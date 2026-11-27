@@ -51,13 +51,14 @@ final class OrderRepositoryImpl: OrderRepository, @unchecked Sendable {
         }
         let bodyItems = items.map { item -> CreateOrderItemRequestDTO in
             let combo = ComboCart.isComboLine(item.variantId)
+            let decoded = ComboCart.decodeLine(item.variantId)
             return CreateOrderItemRequestDTO(
                 productId: item.productId,
                 quantity: item.quantity,
                 price: item.unitPrice,
-                variantId: combo ? nil : (item.variantId.isEmpty ? nil : item.variantId),
+                variantId: combo ? decoded.servingId : (item.variantId.isEmpty ? nil : item.variantId),
                 choices: combo
-                    ? ComboCart.decode(item.variantId).map {
+                    ? decoded.choices.map {
                         OrderChoiceRequestDTO(groupName: $0.groupName, optionName: $0.optionName)
                     }
                     : []
