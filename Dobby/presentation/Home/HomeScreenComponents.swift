@@ -253,6 +253,17 @@ struct HomeAddressSearchHeader: View {
                         Button("Listo") { searchFocused.wrappedValue = false }
                     }
                 }
+                if !searchQuery.isEmpty {
+                    Button {
+                        searchQuery = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 16))
+                            .foregroundStyle(HomeScreenPalette.mutedText)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Limpiar búsqueda")
+                }
                 Image(systemName: "slider.horizontal.3")
                     .foregroundStyle(HomeScreenPalette.mutedText)
             }

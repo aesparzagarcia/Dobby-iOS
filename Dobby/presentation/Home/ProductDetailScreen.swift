@@ -535,7 +535,18 @@ struct ProductDetailScreen: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 12) {
                         ZStack(alignment: .bottomLeading) {
-                            comboThumb(group.imageUrl, size: 52)
+                            LoadingRemoteImage(
+                                urlString: group.imageUrl,
+                                contentMode: .fill,
+                                placeholderBackground: Color(red: 0.96, green: 0.96, blue: 0.97)
+                            ) {
+                                Image(systemName: "fork.knife")
+                                    .font(.system(size: 18, weight: .medium))
+                                    .foregroundStyle(Color(red: 0.11, green: 0.11, blue: 0.12))
+                            }
+                            .frame(width: 48, height: 48)
+                            .clipped()
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                             Text("\(index + 1)")
                                 .font(.caption2.weight(.bold))
                                 .foregroundStyle(.white)
@@ -568,7 +579,7 @@ struct ProductDetailScreen: View {
                             Button {
                                 toggleComboOption(group: group, optionId: option.id)
                             } label: {
-                                HStack(spacing: 10) {
+                                HStack(spacing: 12) {
                                     ZStack {
                                         Circle()
                                             .stroke(Color(red: 0.11, green: 0.11, blue: 0.12), lineWidth: 1.5)
@@ -577,19 +588,23 @@ struct ProductDetailScreen: View {
                                             Circle()
                                                 .fill(Color(red: 0.11, green: 0.11, blue: 0.12))
                                                 .frame(width: 22, height: 22)
-                                            Circle()
-                                                .fill(Color.white)
-                                                .frame(width: 8, height: 8)
+                                            Image(systemName: "checkmark")
+                                                .font(.system(size: 11, weight: .bold))
+                                                .foregroundStyle(.white)
                                         }
                                     }
-                                    comboThumb(option.imageUrl, size: 44)
-                                    Text(ComboCart.showsOptionPrice(group: group, option: option, selected: selectedOptionIds) ? "\(option.name)  +\(String(format: "$%.2f", option.price))" : option.name)
+                                    Text(option.name)
                                         .font(.body.weight(selected ? .semibold : .regular))
                                         .foregroundStyle(.primary)
-                                    Spacer()
+                                    Spacer(minLength: 8)
+                                    if ComboCart.showsOptionPrice(group: group, option: option, selected: selectedOptionIds) {
+                                        Text(String(format: "+$%.2f", option.price))
+                                            .font(.subheadline)
+                                            .foregroundStyle(ProductDetailPalette.mutedText)
+                                    }
                                 }
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 10)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 14)
                                 .background(Color.white)
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 14)
@@ -624,18 +639,13 @@ struct ProductDetailScreen: View {
     }
 
     private func comboChooseLabel(min: Int, max: Int) -> String {
+        if min == 0 {
+            return max == 1 ? "Extra opcional" : "Elige hasta \(max)"
+        }
         if min == max {
             return min == 1 ? "Elige 1 opción" : "Elige \(min) opciones"
         }
         return "Elige \(min) a \(max) opciones"
-    }
-
-    private func comboThumb(_ url: String?, size: CGFloat) -> some View {
-        LoadingRemoteImage(urlString: url, contentMode: .fill) {
-            Color(red: 0.95, green: 0.96, blue: 0.97)
-        }
-        .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     private func toggleComboOption(group: ProductOptionGroup, optionId: String) {
@@ -763,7 +773,10 @@ struct ProductDetailScreen: View {
                             .font(.system(size: 16))
                         Text("Añadir al carrito")
                             .font(.subheadline.weight(.semibold))
-                        Spacer(minLength: 4)
+                        Spacer(minLength: 8)
+                        Rectangle()
+                            .fill(Color.white.opacity(0.35))
+                            .frame(width: 1, height: 16)
                         Text(String(format: "$%.2f", lineTotal))
                             .font(.subheadline.weight(.bold))
                     }

@@ -33,6 +33,17 @@ struct ShopDetailSearchBar: View {
             TextField(placeholder, text: $query)
                 .font(.body)
                 .foregroundStyle(.primary)
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 16))
+                        .foregroundStyle(ShopDetailPalette.mutedText)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Limpiar búsqueda")
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)

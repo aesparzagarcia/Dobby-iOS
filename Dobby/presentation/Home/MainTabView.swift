@@ -175,6 +175,7 @@ struct MainTabView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .background(Color.white)
         .fullScreenCover(isPresented: $homeViewModel.isCheckoutLoading) {
             PlaceOrderLoadingView()
