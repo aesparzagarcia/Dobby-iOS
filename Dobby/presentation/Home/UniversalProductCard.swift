@@ -81,7 +81,8 @@ struct UniversalProductCard: View {
                 urlString: product.imageUrl,
                 resolveAgainstApiBase: true,
                 contentMode: .fit,
-                placeholderBackground: .white
+                placeholderBackground: .white,
+                backdropAspect: 1
             ) {
                 ProductImagePlaceholder()
             }

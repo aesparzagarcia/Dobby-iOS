@@ -50,6 +50,7 @@
 		AD02AD02AD0244389384901 /* AdDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD02AD02AD0244389384902 /* AdDetailViewModel.swift */; };
 		B1B1B1B1B1B1B443893848901 /* CartPersistedEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B1B1B1B1B1B443893848902 /* CartPersistedEntity.swift */; };
 		B2B2B2B2B2B2B443893848901 /* CartLocalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B2B2B2B2B2B443893848902 /* CartLocalStore.swift */; };
+		B4C0D0A1F2E34A5B9C6D7E01 /* ImageBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4C0D0A1F2E34A5B9C6D7E02 /* ImageBackdrop.swift */; };
 		B727343DD4974FE8B433BFE1 /* PhoneScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D8E76394FF842DA86709661 /* PhoneScreen.swift */; };
 		BABABABAB9D443893848901 /* MyAddressSheetItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = BABABABAB9D443893848902 /* MyAddressSheetItem.swift */; };
 		BCBCBCBCB9D443893848901 /* MyAddressesBottomSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCBCBCBCB9D443893848902 /* MyAddressesBottomSheet.swift */; };
@@ -191,6 +192,7 @@
 		B1B1B1B1B1B1B443893848902 /* CartPersistedEntity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CartPersistedEntity.swift; sourceTree = "<group>"; };
 		B2B2B2B2B2B2B443893848902 /* CartLocalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CartLocalStore.swift; sourceTree = "<group>"; };
 		B37B05B911B346E3BE0FF584 /* DobbyHTTPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DobbyHTTPClient.swift; sourceTree = "<group>"; };
+		B4C0D0A1F2E34A5B9C6D7E02 /* ImageBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageBackdrop.swift; sourceTree = "<group>"; };
 		BABABABAB9D443893848902 /* MyAddressSheetItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyAddressSheetItem.swift; sourceTree = "<group>"; };
 		BCBCBCBCB9D443893848902 /* MyAddressesBottomSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyAddressesBottomSheet.swift; sourceTree = "<group>"; };
 		BDE6F0200624494F9A87CF10 /* AuthRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthRepository.swift; sourceTree = "<group>"; };
@@ -551,6 +553,7 @@
 			children = (
 				FSH2FSH2FSH244389384902 /* FloatingScreenHeader.swift */,
 				NBB2NBB2NBB244389384902 /* NavigationBackButton.swift */,
+				B4C0D0A1F2E34A5B9C6D7E02 /* ImageBackdrop.swift */,
 				LRI2LRI2LRI244389384902 /* LoadingRemoteImage.swift */,
 				FUT2FUT2FUT244389384902 /* FastUITextField.swift */,
 				DS02DS02DS0244389384902 /* DobbySplashLottieView.swift */,
@@ -875,6 +878,7 @@
 				D4D4D4D4D4D4D443893848901 /* UniversalProductCard.swift in Sources */,
 				FSH1FSH1FSH144389384901 /* FloatingScreenHeader.swift in Sources */,
 				NBB1NBB1NBB144389384901 /* NavigationBackButton.swift in Sources */,
+				B4C0D0A1F2E34A5B9C6D7E01 /* ImageBackdrop.swift in Sources */,
 				LRI1LRI1LRI144389384901 /* LoadingRemoteImage.swift in Sources */,
 				FUT1FUT1FUT144389384901 /* FastUITextField.swift in Sources */,
 				DS01DS01DS0144389384901 /* DobbySplashLottieView.swift in Sources */,
