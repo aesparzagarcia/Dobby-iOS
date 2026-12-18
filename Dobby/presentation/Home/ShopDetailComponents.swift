@@ -435,7 +435,7 @@ struct ShopDetailProductCard: View {
                     Color.white
                     LoadingRemoteImage(
                         urlString: product.imageUrl,
-                        contentMode: .fill,
+                        contentMode: .fit,
                         placeholderBackground: .white
                     ) {
                         ProductImagePlaceholder()

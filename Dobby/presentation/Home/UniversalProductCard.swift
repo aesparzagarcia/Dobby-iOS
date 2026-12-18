@@ -15,7 +15,7 @@ struct UniversalProductCard: View {
     let width: CGFloat
 
     private var corner: CGFloat { 16 * productCardScale }
-    /// Square image area so the photo fills the top and the card corners clip it.
+    /// Square image area; the photo is fitted inside so it is never cropped.
     private var imageHeight: CGFloat { width }
 
     private var validDiscount: Int {
@@ -80,7 +80,7 @@ struct UniversalProductCard: View {
             LoadingRemoteImage(
                 urlString: product.imageUrl,
                 resolveAgainstApiBase: true,
-                contentMode: .fill,
+                contentMode: .fit,
                 placeholderBackground: .white
             ) {
                 ProductImagePlaceholder()
